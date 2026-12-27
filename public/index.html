@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>InkShield — Open-Source Anti-Grifter Scanner & AI Agent Safety API for Ink</title>
+  <meta name="description" content="Real-time EVM bytecode auditor, rug-pull & honeypot scanner, and open-source AI agent safety API for Ink (Kraken's L2, Chain ID 57073)." />
+  <meta property="og:title" content="InkShield — Stop Grifters on Ink" />
+  <meta property="og:description" content="Live EVM bytecode disassembly, EIP-1967 proxy inspection, liquidity & honeypot scoring, and open-source AI agent safety API for Ink Mainnet." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <a class="brand" href="/">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M12 2L4 5.5V11.5C4 16.8 7.4 21.4 12 22.8C16.6 21.4 20 16.8 20 11.5V5.5L12 2Z" stroke="url(#g1)" stroke-width="2" fill="rgba(124,77,255,0.18)"/>
+            <path d="M9 12L11.2 14.2L15.5 9.8" stroke="#00f0ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <defs>
+              <linearGradient id="g1" x1="4" y1="2" x2="20" y2="22" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#9d7bff"/>
+                <stop offset="1" stop-color="#00f0ff"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <span class="brand-name">InkShield</span>
+        <span class="brand-tag">MIT OPEN SOURCE</span>
+      </a>
+
+      <div class="hud-right">
+        <div class="telemetry-pill" id="chainTelemetry">
+          <span class="dot-live"></span>
+          <span>INK 57073 · syncing...</span>
+        </div>
+        <a class="btn-ghost" href="https://github.com/StaRKCrypto/inkshield" target="_blank" rel="noopener">GitHub Repo ↗</a>
+      </div>
+    </header>
+
+    <section class="hero">
+      <div class="eyebrow">INK MAINNET (57073) · ZERO-TRUST ON-CHAIN FORENSICS</div>
+      <h1>Stop Grifters on Ink.<br/>Protect Humans &amp; AI Agents.</h1>
+      <p>
+        Live EVM bytecode selector disassembly, EIP-1967 / EIP-1167 proxy slot tracing, owner balance concentration,
+        and real-time Ink DEX liquidity &amp; honeypot detection — exposed via a free, open-source API &amp; MCP tool.
+      </p>
+
+      <form class="scanner-box" id="auditForm">
+        <input
+          id="addrInput"
+          type="text"
+          spellcheck="false"
+          autocomplete="off"
+          placeholder="Paste any Ink Mainnet token or contract address (0x...)"
+          aria-label="Ink token or contract address"
+        />
+        <button class="btn-primary" id="auditBtn" type="submit">Run Deep Audit</button>
+      </form>
+
+      <div class="quick-pills" id="quickPills">
+        <span class="quick-label">LIVE INK TARGETS:</span>
+        <button class="pill" data-addr="0xc7d264d906b488ef6660005af5450c979f58006c">WIRED</button>
+        <button class="pill" data-addr="0x0200c29006150606b650577bbe7b6248f58470c1">USDT0</button>
+        <button class="pill" data-addr="0x73e0c0d45e048d25fc26fa3159b0aa04bfa4db98">kBTC</button>
+        <button class="pill" data-addr="0x4200000000000000000000000000000000000006">WETH</button>
+      </div>
+    </section>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="audit">01 · Deep Bytecode Audit</button>
+      <button class="tab-btn" data-tab="radar">02 · Live Ink Grifter Radar <span id="radarBadge" class="mono"></span></button>
+      <button class="tab-btn" data-tab="sdk">03 · AI Agent API &amp; MCP SDK</button>
+    </nav>
+
+    <!-- TAB 1: DEEP AUDIT -->
+    <main id="panel-audit" class="panel active">
+      <div id="auditOutput">
+        <div class="card empty-state">Loading live Ink Mainnet audit...</div>
+      </div>
+    </main>
+
+    <!-- TAB 2: LIVE RADAR -->
+    <section id="panel-radar" class="panel">
+      <div class="card">
+        <div class="radar-toolbar">
+          <div class="subtabs">
+            <button class="btn-ghost" id="radarTrendingBtn">Trending Pools</button>
+            <button class="btn-ghost" id="radarNewBtn">Newest Pools</button>
+            <button class="btn-ghost" id="radarFlaggedBtn">Flagged Only: OFF</button>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <input id="radarSearch" type="text" placeholder="Filter symbol / 0x..." style="background:#070912;border:1px solid rgba(255,255,255,0.12);color:#eef1ff;padding:7px 12px;border-radius:9px;font-family:var(--mono);font-size:12px;outline:none;" />
+            <button class="btn-ghost" id="radarRefreshBtn">Refresh ↻</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Token / Pool</th>
+                <th>DEX</th>
+                <th>Price &amp; 24h</th>
+                <th>Liquidity</th>
+                <th>24h Vol</th>
+                <th>FDV / LP</th>
+                <th>24h B / S</th>
+                <th>Risk Flags</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="radarBody">
+              <tr><td colspan="9" class="empty-state">Scanning live Ink Mainnet DEX pools...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: AI AGENT SDK & API -->
+    <section id="panel-sdk" class="panel">
+      <div class="sdk-grid">
+        <div class="card">
+          <div class="card-title">
+            <span>REST API (Zero API Key · CORS Enabled)</span>
+            <button class="btn-audit-sm" data-copy="curlCode">Copy</button>
+          </div>
+          <pre class="code-block" id="curlCode"># Deep EVM bytecode + liquidity audit on Ink Mainnet (57073)
+curl -s "https://inkshield-ogv.pages.dev/api/audit?address=0xC7d264d906B488ef6660005af5450c979F58006c" | jq '{
+  symbol: .token.symbol,
+  risk_score,
+  verdict,
+  agent_action,
+  liquidity_usd: .market.liquidity_usd,
+  selectors: [.contract.detected_selectors[].name]
+}'
+
+# Live Ink new-pool &amp; trending grifter radar
+curl -s "https://inkshield-ogv.pages.dev/api/radar" | jq '.stats'</pre>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>TypeScript AI Agent Guard SDK (MIT)</span>
+            <button class="btn-audit-sm" data-copy="tsCode">Copy</button>
+          </div>
+          <pre class="code-block" id="tsCode">import { InkShieldClient } from "inkshield/sdk";
+
+const shield = new InkShieldClient("https://inkshield-ogv.pages.dev");
+
+// Gate any autonomous AI swap on Ink before signing tx
+const guard = await shield.isSafeToTrade(tokenAddress, {
+  maxRiskScore: 45,
+  minLiquidityUsd: 10_000,
+  blockZeroSells: true
+});
+
+if (!guard.safe) {
+  throw new Error(`Blocked by InkShield: ${guard.reason}`);
+}</pre>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>MCP Tool Schema (Claude / Cursor / Grok Agents)</span>
+            <button class="btn-audit-sm" data-copy="mcpCode">Copy</button>
+          </div>
+          <pre class="code-block" id="mcpCode">{
+  "name": "inkshield_audit_token",
+  "description": "Audit any Ink Mainnet (57073) token for rug-pull bytecode selectors, proxy backdoors, honeypot buy/sell asymmetry, and thin liquidity.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "address": { "type": "string", "pattern": "^0x[a-fA-F0-9]{40}$" }
+    },
+    "required": ["address"]
+  },
+  "endpoint": "https://inkshield-ogv.pages.dev/api/audit?address={address}"
+}</pre>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>Live API Response Preview</span>
+            <button class="btn-audit-sm" id="testApiBtn">Run Live Call ▶</button>
+          </div>
+          <pre class="code-block" id="liveApiPreview">Click "Run Live Call" to execute a real GET /api/audit request against Ink Mainnet right now.</pre>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <div>InkShield · Built by <a href="https://stark-bot.com/me" target="_blank" rel="noopener">StaRK Systems</a> · 100% Live Ink Mainnet RPC + Bytecode Forensics</div>
+      <div>MIT Open Source · <a href="https://github.com/StaRKCrypto/inkshield" target="_blank" rel="noopener">github.com/StaRKCrypto/inkshield</a></div>
+    </footer>
+  </div>
+
+  <div class="toast" id="toast">Copied to clipboard</div>
+  <script src="/app.js"></script>
+</body>
+</html>

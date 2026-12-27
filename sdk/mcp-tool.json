@@ -1,0 +1,21 @@
+{
+  "name": "inkshield_audit_token",
+  "description": "Audit any Ink Mainnet (Chain ID 57073) token or smart contract for rug-pull bytecode selectors, upgradeable proxy slots, ownership concentration, honeypot buy/sell asymmetry, and thin liquidity before an AI agent executes a swap.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "address": {
+        "type": "string",
+        "pattern": "^0x[a-fA-F0-9]{40}$",
+        "description": "42-character EVM token or contract address on Ink Mainnet (57073)"
+      }
+    },
+    "required": [
+      "address"
+    ]
+  },
+  "endpoint": {
+    "method": "GET",
+    "url": "https://inkshield-ogv.pages.dev/api/audit?address={address}"
+  }
+}

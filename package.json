@@ -1,0 +1,11 @@
+{
+  "name": "inkshield",
+  "version": "1.0.0",
+  "description": "Open-source anti-grifter token scanner, EVM bytecode auditor, and AI agent safety API for Ink (Kraken's L2, Chain ID 57073).",
+  "license": "MIT",
+  "scripts": {
+    "dev": "wrangler pages dev public",
+    "deploy": "wrangler pages deploy public --project-name inkshield"
+  },
+  "dependencies": {}
+}

@@ -262,7 +262,7 @@ export async function onRequestGet(context) {
 
       // Market & Liquidity checks
       if (inkPairs.length === 0) {
-        addSignal("no_dex_liquidity", "medium", "liquidity", "No Active Indexed Ink DEX Pools", "No active Ink liquidity pools indexed on DexScreener yet.", 15);
+        addSignal("no_dex_liquidity", "high", "liquidity", "No Active Indexed Ink DEX Liquidity", "Zero active Ink DEX liquidity indexed on DexScreener — untradeable or unseeded pool.", 38);
       } else {
         if (totalLiquidityUsd < 2000) {
           addSignal("micro_liquidity", "critical", "liquidity", "Dangerously Thin Liquidity", `Total Ink DEX liquidity is only $${totalLiquidityUsd.toFixed(0)} — extreme slippage & rug risk.`, 25);

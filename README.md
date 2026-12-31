@@ -4,6 +4,10 @@
 **Chain:** Ink Mainnet (Chain ID `57073`)  
 **License:** MIT (100% Open Source)
 
+<p align="center">
+  <a href="https://inkshield-ogv.pages.dev"><img src="assets/app.png" alt="InkShield deep bytecode audit of a WIRED token on Ink" width="900"></a>
+</p>
+
 InkShield protects both human traders and autonomous AI trading agents on **Ink (Kraken's L2)** from rug pulls, honeypots, mutable sell-tax traps, upgradeable proxy backdoors, and thin-liquidity grifter launches.
 
 ## What InkShield Does (100% Live On-Chain Data)
@@ -60,3 +64,10 @@ npx wrangler pages deploy public --project-name inkshield
 ```
 
 Built by **StaRK Systems** for the Ink ecosystem.
+
+## Contributing
+
+Issues and pull requests are welcome. Good places to start:
+
+- Add more high-risk selectors to the bytecode scanner, with a short note on why each one matters.
+- Add tests for the SDK client in sdk/.

@@ -156,6 +156,59 @@ async function discoverLiveOnchainTokens(blockNum) {
   return Array.from(found).slice(0, 48);
 }
 
+
+// Fallback when GeckoTerminal / DexScreener rate-limit Cloudflare egress (HTTP 429):
+// use the live on-chain Ink radar served by Ink Terminal (built from Ink Mainnet logs).
+const INK_TERMINAL_RADAR = "https://ink.stark-bot.com/api/radar";
+
+function normInkTerminalPool(p) {
+  const baseAddr = normAddr(p.base_token?.address);
+  const liq = Number(p.liquidity_usd || 0);
+  const fdv = p.fdv_usd != null ? Number(p.fdv_usd) : (p.market_cap_usd != null ? Number(p.market_cap_usd) : null);
+  const vol = p.volume_usd?.h24 != null ? Number(p.volume_usd.h24) : Number(p.volume_usd?.window || 0);
+  const baseObj = {
+    pool_address: p.pool_address,
+    pair_name: p.name,
+    dex: p.dex || p.dex_id || "ink-dex",
+    base_token: {
+      address: baseAddr,
+      symbol: p.base_token?.symbol || (p.name || "").split(" / ")[0] || "TOKEN",
+      name: p.base_token?.name || p.base_token?.symbol || "Unknown"
+    },
+    quote_symbol: p.quote_token?.symbol || (p.name || "").split(" / ")[1] || "WETH",
+    price_usd: p.price_usd != null ? Number(p.price_usd) : null,
+    price_change_24h: p.price_change_pct?.h24 != null ? Number(p.price_change_pct.h24) : null,
+    liquidity_usd: liq,
+    volume_24h_usd: vol,
+    fdv_usd: fdv,
+    fdv_to_lp: liq > 0 && fdv ? Number((fdv / liq).toFixed(1)) : null,
+    buys_24h: Number(p.txns_h24?.buys || 0),
+    sells_24h: Number(p.txns_h24?.sells || 0),
+    swaps_window: p.swaps_window != null ? Number(p.swaps_window) : null,
+    age_minutes: p.age_minutes != null ? Number(p.age_minutes) : null,
+    pool_created_at: p.pool_created_at || null,
+    links: {
+      explorer_token: EXPLORER + "/token/" + baseAddr,
+      dexscreener: p.links?.dexscreener || ("https://dexscreener.com/ink/" + p.pool_address)
+    }
+  };
+  return { ...baseObj, ...computeQuickBadges(baseObj) };
+}
+
+async function fetchInkTerminalRadar() {
+  try {
+    const r = await fetchWithTimeout(INK_TERMINAL_RADAR, { headers: { accept: "application/json" } }, 12000);
+    if (!r.ok) return null;
+    const d = await r.json();
+    if (!d || d.ok === false) return null;
+    const trending = (d.trending?.length ? d.trending : (d.top_pools || [])).map(normInkTerminalPool);
+    const newest = (d.new_pools || []).map(normInkTerminalPool);
+    return { trending, newest };
+  } catch {
+    return null;
+  }
+}
+
 export async function onRequestGet() {
   const now = Date.now();
   const sources = [];
@@ -219,10 +272,38 @@ export async function onRequestGet() {
       }
     }
 
+    // If both GeckoTerminal and the DexScreener fallback came back empty (rate limited),
+    // fall back to the live on-chain Ink radar from Ink Terminal.
+    if (!trending.length && !newest.length) {
+      const it = await fetchInkTerminalRadar();
+      if (it && (it.trending.length || it.newest.length)) {
+        trending = it.trending.slice(0, 20);
+        newest = it.newest.slice(0, 20);
+        sources.push("ink_terminal_onchain");
+      }
+    }
+
+    // Keep the last good radar in the edge cache so a fully rate-limited refresh
+    // serves recent live data instead of an empty table.
+    const LAST_GOOD_KEY = new Request("https://inkshield-ogv.pages.dev/__radar_last_good");
+    let edgeCache = null;
+    try { edgeCache = caches.default; } catch {}
+    if (!trending.length && !newest.length && edgeCache) {
+      try {
+        const hit = await edgeCache.match(LAST_GOOD_KEY);
+        if (hit) {
+          const prev = await hit.json();
+          if ((prev.trending || []).length || (prev.new_pools || []).length) {
+            return json({ ...prev, stale: true, stale_note: "Upstream pool indexers rate-limited this refresh; showing the last live radar.", served_at: new Date().toISOString() }, 200, 10);
+          }
+        }
+      } catch {}
+    }
+
     // Dedupe final lists by base token for clean quick-test pills
     const flaggedCount = [...trending, ...newest].filter(p => p.quick_risk === "HIGH" || p.quick_risk === "CRITICAL").length;
 
-    return json({
+    const payload = {
       chain: "Ink Mainnet",
       chain_id: CHAIN_ID,
       block_number: blockNumber,
@@ -235,7 +316,13 @@ export async function onRequestGet() {
       trending,
       new_pools: newest,
       updated_at: new Date().toISOString()
-    }, 200, 20);
+    };
+    if (edgeCache && (trending.length || newest.length)) {
+      try {
+        await edgeCache.put(LAST_GOOD_KEY, new Response(JSON.stringify(payload), { headers: { "content-type": "application/json", "cache-control": "public, max-age=21600" } }));
+      } catch {}
+    }
+    return json(payload, 200, 20);
   } catch (err) {
     return json({
       error: "radar_failed",

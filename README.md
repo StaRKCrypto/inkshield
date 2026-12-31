@@ -70,4 +70,4 @@ Built by **StaRK Systems** for the Ink ecosystem.
 Issues and pull requests are welcome. Good places to start:
 
 - Add more high-risk selectors to the bytecode scanner, with a short note on why each one matters.
-- Add tests for the SDK client in sdk/.
+- [#1 Add tests for the InkShield SDK client](https://github.com/StaRKCrypto/inkshield/issues/1)

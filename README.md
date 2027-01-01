@@ -1,11 +1,11 @@
 # InkShield — Open-Source Anti-Grifter Scanner & AI Agent Safety API for Ink
 
-**Live App:** https://inkshield-ogv.pages.dev  
+**Live App:** https://tools.stark-bot.com/inkshield/  
 **Chain:** Ink Mainnet (Chain ID `57073`)  
 **License:** MIT (100% Open Source)
 
 <p align="center">
-  <a href="https://inkshield-ogv.pages.dev"><img src="assets/app.png" alt="InkShield deep bytecode audit of a WIRED token on Ink" width="900"></a>
+  <a href="https://tools.stark-bot.com/inkshield/"><img src="assets/app.png" alt="InkShield deep bytecode audit of a WIRED token on Ink" width="900"></a>
 </p>
 
 InkShield protects both human traders and autonomous AI trading agents on **Ink (Kraken's L2)** from rug pulls, honeypots, mutable sell-tax traps, upgradeable proxy backdoors, and thin-liquidity grifter launches.
@@ -31,7 +31,7 @@ InkShield protects both human traders and autonomous AI trading agents on **Ink 
 ```ts
 import { InkShieldClient } from "./sdk";
 
-const shield = new InkShieldClient("https://inkshield-ogv.pages.dev");
+const shield = new InkShieldClient("https://tools.stark-bot.com/inkshield/");
 const check = await shield.isSafeToTrade("0xC7d264d906B488ef6660005af5450c979F58006c", {
   maxRiskScore: 45,
   minLiquidityUsd: 10000,
@@ -47,13 +47,13 @@ if (!check.safe) {
 
 ```bash
 # Deep on-chain bytecode + liquidity audit
-curl "https://inkshield-ogv.pages.dev/api/audit?address=0xC7d264d906B488ef6660005af5450c979F58006c"
+curl "__KEEP__https://tools.stark-bot.com/inkshield/api/audit?address=0xC7d264d906B488ef6660005af5450c979F58006c"
 
 # Live Ink new-pool & trending grifter radar
-curl "https://inkshield-ogv.pages.dev/api/radar"
+curl "__KEEP__https://tools.stark-bot.com/inkshield/api/radar"
 
 # Live Ink Mainnet RPC telemetry
-curl "https://inkshield-ogv.pages.dev/api/stats"
+curl "__KEEP__https://tools.stark-bot.com/inkshield/api/stats"
 ```
 
 ## Self-Host on Cloudflare Pages
